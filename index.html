@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Gestión — Cierre Marzo 2026</title>
+<style>
+:root {
+  --bg: #ffffff; --bg2: #f8f9fb; --bg3: #eef1f6; --border: #d8dde6;
+  --text: #1a2332; --text2: #556270; --text3: #8899aa;
+  --green: #0a8754; --red: #d1204b; --yellow: #b8860b; --blue: #1565c0;
+  --green-bg: rgba(10,135,84,0.08); --red-bg: rgba(209,32,75,0.07);
+  --yellow-bg: rgba(184,134,11,0.08); --blue-bg: rgba(21,101,192,0.07);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.5; }
+.header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.header h1 { font-size: 18px; font-weight: 700; color: var(--green); letter-spacing: 1px; }
+.header .meta { color: var(--text2); font-size: 11px; }
+.tabs { display: flex; overflow-x: auto; background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 16px; gap: 2px; }
+.tab { padding: 10px 14px; cursor: pointer; color: var(--text2); font-size: 11px; white-space: nowrap; border-bottom: 2px solid transparent; transition: all 0.2s; }
+.tab:hover { color: var(--text); background: var(--bg3); }
+.tab.active { color: var(--green); border-bottom-color: var(--green); }
+.content { padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+.panel { display: none; } .panel.active { display: block; }
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.kpi .label { font-size: 10px; text-transform: uppercase; color: var(--text2); letter-spacing: 1px; margin-bottom: 4px; }
+.kpi .value { font-size: 22px; font-weight: 700; }
+.kpi .change { font-size: 11px; margin-top: 4px; }
+.kpi .change.up { color: var(--green); } .kpi .change.down { color: var(--red); }
+.section { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.section h3 { font-size: 13px; color: var(--blue); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { text-align: left; padding: 8px 10px; color: var(--text2); font-weight: 600; border-bottom: 1px solid var(--border); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; }
+td { padding: 6px 10px; border-bottom: 1px solid rgba(216,221,230,0.7); }
+tr:hover td { background: rgba(21,101,192,0.04); }
+.neg { color: var(--red); }
+.pos { color: var(--green); }
+.warn { color: var(--yellow); }
+.semaforo { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.s-green { background: var(--green); } .s-yellow { background: var(--yellow); } .s-red { background: var(--red); }
+.chart-container { position: relative; margin: 16px 0; }
+svg.chart { width: 100%; height: auto; }
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 200px; padding: 10px 0; }
+.bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.bar { width: 100%; min-width: 20px; border-radius: 3px 3px 0 0; transition: height 0.5s; position: relative; }
+.bar:hover { opacity: 0.8; }
+.bar-label { font-size: 9px; color: var(--text2); margin-top: 4px; text-align: center; }
+.bar-value { font-size: 9px; color: var(--text); position: absolute; top: -16px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.waterfall { display: flex; align-items: flex-end; gap: 4px; height: 250px; padding-bottom: 20px; position: relative; }
+.wf-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; }
+.wf-bar { width: 80%; border-radius: 2px; position: absolute; }
+.wf-label { font-size: 8px; color: var(--text2); position: absolute; bottom: -18px; text-align: center; width: 100%; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+@media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .kpi-row { grid-template-columns: 1fr 1fr; } }
+.alert-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.alert-item { padding: 10px; border-radius: 6px; text-align: center; }
+.alert-item.green { background: var(--green-bg); border: 1px solid rgba(10,135,84,0.25); }
+.alert-item.yellow { background: var(--yellow-bg); border: 1px solid rgba(184,134,11,0.25); }
+.alert-item.red { background: var(--red-bg); border: 1px solid rgba(209,32,75,0.25); }
+.alert-item .a-label { font-size: 9px; text-transform: uppercase; color: var(--text2); }
+.alert-item .a-value { font-size: 16px; font-weight: 700; margin: 4px 0; }
+.pain-point { padding: 14px; margin-bottom: 10px; border-radius: 6px; border-left: 3px solid; }
+.pain-critical { background: var(--red-bg); border-color: var(--red); }
+.pain-important { background: var(--yellow-bg); border-color: var(--yellow); }
+.pain-opportunity { background: var(--green-bg); border-color: var(--green); }
+.pain-point h4 { font-size: 13px; margin-bottom: 6px; }
+.pain-point p { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+.footer { text-align: center; padding: 20px; color: var(--text3); font-size: 10px; border-top: 1px solid var(--border); margin-top: 30px; }
+.tc-badge { display: inline-block; background: var(--blue-bg); border: 1px solid rgba(21,101,192,0.25); border-radius: 4px; padding: 3px 8px; font-size: 10px; color: var(--blue); }
+.copy-btn { background: var(--bg3); border: 1px solid var(--border); color: var(--text2); padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 10px; float: right; }
+.copy-btn:hover { background: var(--border); color: var(--text); }
+.line-chart { width: 100%; height: 180px; }
+.mini-sparkline { display: flex; align-items: flex-end; gap: 2px; height: 40px; }
+.spark-bar { flex: 1; border-radius: 1px 1px 0 0; min-width: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>DASHBOARD DE GESTIÓN</h1>
+    <div class="meta">Cierre Marzo 2026 — Q1 26 &nbsp;|&nbsp; Antigüedad: 1,179 días de apertura</div>
+  </div>
+  <div style="text-align:right">
+    <div class="tc-badge">1 USD = 1,412.50 ARS (Blue promediado)</div>
+    <div class="meta" style="margin-top:4px">TC Mar 26: PDF 1,410 | Blue 1,415 | Aplicado 1,412.50</div>
+  </div>
+</div>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" onclick="showTab(0)">0 Patrimonio</div>
+  <div class="tab" onclick="showTab(1)">1 P&L Mensual</div>
+  <div class="tab" onclick="showTab(2)">2 P&L Trimestral</div>
+  <div class="tab" onclick="showTab(3)">3 P&L Interanual</div>
+  <div class="tab" onclick="showTab(4)">4 Cash Flow</div>
+  <div class="tab" onclick="showTab(5)">5 Proyección 120d ⚠️</div>
+  <div class="tab" onclick="showTab(6)">6 Costes</div>
+  <div class="tab" onclick="showTab(7)">7 Ratios</div>
+  <div class="tab" onclick="showTab(8)">8 Auditoría</div>
+  <div class="tab" onclick="showTab(9)">9 Puntos de Dolor 🔴</div>
+</div>
+
+<div class="content">
+
+<!-- ===== TAB 0: PATRIMONIO ===== -->
+<div class="panel active" id="panel0">
+<div class="kpi-row">
+  <div class="kpi">
+    <div class="label">Equity (Patrimonio Neto)</div>
+    <div class="value pos">USD 8,963.34</div>
+    <div class="change up">▲ +866.0% vs Feb (USD 928.14)</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Activo Total</div>
+    <div class="value" style="color:var(--blue)">USD 44,632.12</div>
+    <div class="change up">▲ +7.14% vs Feb</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Pasivo Total</div>
+    <div class="value warn">USD 35,668.78</div>
+    <div class="change up">▼ -12.43% vs Feb</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Ratio Solvencia</div>
+    <div class="value"><span class="s-yellow semaforo"></span>1.25</div>
+    <div class="change">Activo / Pasivo (zona amarilla 1.0-1.5)</div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Balance General — Marzo 2026 (USD)</h3>
+  <button class="copy-btn" onclick="copyTable(this)">📋 Copiar</button>
+  <table>
+    <tr><th>Concepto</th><th style="text-align:right">USD</th><th style="text-align:right">%</th></tr>
+    <tr style="font-weight:700"><td>ACTIVO TOTAL</td><td style="text-align:right">USD 44,632.12</td><td style="text-align:right">100.00%</td></tr>
+    <tr><td>&nbsp;&nbsp;Tesorería</td><td style="text-align:right" class="neg">(USD 456.81)</td><td style="text-align:right">-1.02%</td></tr>
+    <tr><td>&nbsp;&nbsp;Deudores</td><td style="text-align:right">USD 2,347.56</td><td style="text-align:right">5.26%</td></tr>
+    <tr><td>&nbsp;&nbsp;Existencias</td><td style="text-align:right">USD 42,741.38</td><td style="text-align:right">95.77%</td></tr>
+    <tr><td>&nbsp;&nbsp;Activo Fijo (neto)</td><td style="text-align:right">USD 0.00</td><td style="text-align:right">0.00%</td></tr>
+    <tr style="font-weight:700;border-top:2px solid var(--border)"><td>PASIVO + EQUITY</td><td style="text-align:right">USD 44,632.12</td><td style="text-align:right">100.00%</td></tr>
+    <tr><td>&nbsp;&nbsp;Pasivo Corriente</td><td style="text-align:right">USD 35,668.78</td><td style="text-align:right">79.91%</td></tr>
+    <tr><td>&nbsp;&nbsp;Acreedores L.P.</td><td style="text-align:right">USD 0.00</td><td style="text-align:right">0.00%</td></tr>
+    <tr><td>&nbsp;&nbsp;Equity</td><td style="text-align:right">USD 8,963.34</td><td style="text-align:right">20.09%</td></tr>
+  </table>
+</div>
+
+<div class="grid-2">
+  <div class="section">
+    <h3>Evolución Patrimonial Q1 2026 (USD)</h3>
+    <div class="bar-chart" style="height:160px">
+      <div class="bar-group"><div class="bar" style="height:24%;background:var(--green)"><span class="bar-value">2,123</span></div><div class="bar-label">Ene</div></div>
+      <div class="bar-group"><div class="bar" style="height:10%;background:var(--yellow)"><span class="bar-value">928</span></div><div class="bar-label">Feb</div></div>
+      <div class="bar-group"><div class="bar" style="height:100%;background:var(--green)"><span class="bar-value">8,963</span></div><div class="bar-label">Mar</div></div>
+    </div>
+    <div style="text-align:center;font-size:10px;color:var(--text2)">Equity mensual</div>
+  </div>
+  <div class="section">
+    <h3>Evolución Interanual Equity (USD)</h3>
+    <div class="bar-chart" style="height:160px">
+      <div class="bar-group"><div class="bar" style="height:64%;background:var(--green)"><span class="bar-value">24,557</span></div><div class="bar-label">2022</div></div>
+      <div class="bar-group"><div class="bar" style="height:100%;background:var(--green)"><span class="bar-value">38,421</span></div><div class="bar-label">2023</div></div>
+      <div class="bar-group"><div class="bar" style="height:80%;background:var(--green)"><span class="bar-value">30,562</span></div><div class="bar-label">2024</div></div>
+      <div class="bar-group"><div class="bar" style="height:10%;background:var(--red)"><span class="bar-value">3,665</span></div><div class="bar-label">2025</div></div>
+      <div class="bar-group"><div class="bar" style="height:23%;background:var(--yellow)"><span class="bar-value">8,643</span></div><div class="bar-label">2026*</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Indicadores de Salud Financiera — Marzo 2026</h3>
+  <div class="alert-panel">
+    <div class="alert-item yellow"><div class="a-label">Fondo Maniobra</div><div class="a-value">USD 8,963</div></div>
+    <div class="alert-item yellow"><div class="a-label">Ratio Liquidez</div><div class="a-value">1.25</div></div>
+    <div class="alert-item red"><div class="a-label">Acid Test</div><div class="a-value">0.05</div></div>
+    <div class="alert-item red"><div class="a-label">R. Tesorería</div><div class="a-value">-0.01</div></div>
+    <div class="alert-item yellow"><div class="a-label">Endeud. CP</div><div class="a-value">0.80</div></div>
+    <div class="alert-item red"><div class="a-label">Apalancamiento</div><div class="a-value">4.98x</div></div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Tabla de Tipos de Cambio Aplicados</h3>
+  <table>
+    <tr><th>Periodo</th><th>TC PDF</th><th>TC Blue Venta</th><th>TC Aplicado</th><th>Formato</th></tr>
+    <tr><td>Ene 2026</td><td>1,470.00</td><td>1,490.00</td><td>1,480.00</td><td>1 USD = 1,480.00 ARS</td></tr>
+    <tr><td>Feb 2026</td><td>1,425.00</td><td>1,450.00</td><td>1,437.50</td><td>1 USD = 1,437.50 ARS</td></tr>
+    <tr><td>Mar 2026</td><td>1,410.00</td><td>1,415.00</td><td>1,412.50</td><td>1 USD = 1,412.50 ARS</td></tr>
+  </table>
+</div>
+</div>
+
+<!-- ===== TAB 1: P&L MENSUAL ===== -->
+<div class="panel" id="panel1">
+<div class="kpi-row">
+  <div class="kpi"><div class="label">Ingreso Medio Diario Mar</div><div class="value pos">USD 525.40</div><div class="change">ARS 760,600 / 24 días / TC 1,412.50</div></div>
+  <div class="kpi"><div class="label">Variación Ventas vs Feb</div><div class="value pos">▲ +31.38%</div><div class="change">USD 12,610 vs USD 9,596</div></div>
+  <div class="kpi"><div class="label">Resultado Q1 Acumulado</div><div class="value neg">(USD 1,378.82)</div><div class="change">ARS -2,049,341 acumulado</div></div>
+</div>
+
+<div class="section">
+  <h3>Cuenta de Explotación Mensual Q1 2026 (USD)</h3>
+  <button class="copy-btn" onclick="copyTable(this)">📋 Copiar</button>
+  <table>
+    <tr><th>Concepto</th><th style="text-align:right">Ene 26</th><th style="text-align:right">Feb 26</th><th style="text-align:right">Mar 26</th></tr>
+    <tr style="font-weight:700"><td>Ventas</td><td style="text-align:right">USD 9,352.54</td><td style="text-align:right">USD 9,596.48</td><td style="text-align:right">USD 12,609.60</td></tr>
+    <tr><td>Coste Ventas</td><td style="text-align:right">(USD 5,990.47)</td><td style="text-align:right">(USD 5,917.27)</td><td style="text-align:right">(USD 8,538.53)</td></tr>
+    <tr style="font-weight:600"><td>Beneficio Bruto</td><td style="text-align:right">USD 3,362.07</td><td style="text-align:right">USD 3,679.21</td><td style="text-align:right">USD 4,071.07</td></tr>
+    <tr><td>% Margen Bruto</td><td style="text-align:right">35.95%</td><td style="text-align:right">38.34%</td><td style="text-align:right">32.29%</td></tr>
+    <tr><td>Gastos Personal</td><td style="text-align:right">(USD 2,474.98)</td><td style="text-align:right">(USD 2,790.33)</td><td style="text-align:right">(USD 2,183.57)</td></tr>
+    <tr><td>Gastos Explotación</td><td style="text-align:right">(USD 1,417.00)</td><td style="text-align:right">(USD 1,399.30)</td><td style="text-align:right">(USD 1,551.31)</td></tr>
+    <tr style="font-weight:600"><td>EBITDA</td><td style="text-align:right" class="neg">(USD 529.91)</td><td style="text-align:right" class="neg">(USD 510.43)</td><td style="text-align:right" class="pos">USD 336.19</td></tr>
+    <tr><td>% EBITDA</td><td style="text-align:right" class="neg">-5.67%</td><td style="text-align:right" class="neg">-5.32%</td><td style="text-align:right" class="pos">2.67%</td></tr>
+    <tr><td>Amortizaciones</td><td style="text-align:right">(USD 117.17)</td><td style="text-align:right">(USD 79.91)</td><td style="text-align:right">(USD 190.48)</td></tr>
+    <tr style="font-weight:600"><td>EBIT</td><td style="text-align:right" class="neg">(USD 647.09)</td><td style="text-align:right" class="neg">(USD 590.33)</td><td style="text-align:right" class="pos">USD 145.71</td></tr>
+    <tr><td>Resultado Financiero</td><td style="text-align:right" class="pos">USD 836.58</td><td style="text-align:right" class="pos">USD 482.92</td><td style="text-align:right" class="pos">USD 183.49</td></tr>
+    <tr style="font-weight:600"><td>EBT</td><td style="text-align:right" class="pos">USD 189.50</td><td style="text-align:right" class="neg">(USD 107.42)</td><td style="text-align:right" class="pos">USD 329.20</td></tr>
+    <tr><td>Impuestos</td><td style="text-align:right">(USD 641.82)</td><td style="text-align:right">(USD 565.78)</td><td style="text-align:right">(USD 582.51)</td></tr>
+    <tr style="font-weight:700;background:var(--bg3)"><td>RESULTADO NETO</td><td style="text-align:right" class="neg">(USD 452.32)</td><td style="text-align:right" class="neg">(USD 673.19)</td><td style="text-align:right" class="neg">(USD 253.31)</td></tr>
+    <tr><td>% Margen Neto</td><td style="text-align:right" class="neg">-4.84%</td><td style="text-align:right" class="neg">-7.02%</td><td style="text-align:right" class="neg">-2.01%</td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>Waterfall: Ventas → Resultado Neto (Marzo 2026)</h3>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;padding:20px 0">
+    <div style="text-align:center"><div style="background:var(--green);height:120px;width:50px;border-radius:3px"></div><div style="font-size:9px;color:var(--text2);margin-top:4px">Ventas<br>12,610</div></div>
+    <div style="text-align:center"><div style="background:var(--red);height:81px;width:50px;border-radius:3px;margin-top:39px"></div><div style="font-size:9px;color:var(--text2);margin-top:4px">Coste V.<br>-8,539</div></div>
+    <div style="text-align:center"><div style="background:var(--red);height:21px;width:50px;border-radius:3px;margin-top:99px"></div><div style="font-size:9px;color:var(--text2);margin-top:4px">Personal<br>-2,184</div></div>
+    <div style="text-align:center"><div style="background:var(--red);height:15px;width:50px;border-radius:3px;margin-top:105px"></div><div style="font-size:9px;color:var(--text2);margin-top:4px">Explot.<br>-1,551</div></div>
+    <div style="text-align:center"><div style="background:var(--green);height:2px;width:50px;border-radius:3px;margin-top:118px"></div><div style="font-size:9px;color:var(--text2);margin-top:4px">Financ.<br>+183</div></div>
+    <div style="text-align:center"><div style="background:var(--red);height:6px;width:50px;border-radius:3px;margin-top:114px"></div><div style="font-size:9px;color:var(--text2);margin-top:4px">Impuest.<br>-583</div></div>
+    <div style="text-align:center"><div style="background:var(--red);height:2px;width:50px;border-radius:3px;margin-top:118px;border:2px solid var(--red)"></div><div style="font-size:9px;color:var(--red);margin-top:4px;font-weight:700">Resultado<br>-253</div></div>
+  </div>
+</div>
+</div>
+
+<!-- ===== TAB 2: P&L TRIMESTRAL ===== -->
+<div class="panel" id="panel2">
+<div class="section">
+  <h3>Cuenta de Explotación — Q1 2026 (USD)</h3>
+  <button class="copy-btn" onclick="copyTable(this)">📋 Copiar</button>
+  <table>
+    <tr><th>Concepto</th><th style="text-align:right">Q1 26</th></tr>
+    <tr style="font-weight:700"><td>Ventas</td><td style="text-align:right">USD 31,152.26</td></tr>
+    <tr><td>Coste Ventas</td><td style="text-align:right">(USD 20,173.02)</td></tr>
+    <tr style="font-weight:600"><td>Beneficio Bruto</td><td style="text-align:right">USD 10,979.24</td></tr>
+    <tr><td>% Margen Bruto</td><td style="text-align:right">35.24%</td></tr>
+    <tr><td>Gastos Personal</td><td style="text-align:right">(USD 7,378.69)</td></tr>
+    <tr><td>Gastos Explotación</td><td style="text-align:right">(USD 4,319.71)</td></tr>
+    <tr style="font-weight:600"><td>EBITDA</td><td style="text-align:right" class="neg">(USD 719.16)</td></tr>
+    <tr><td>% EBITDA</td><td style="text-align:right" class="neg">-2.31%</td></tr>
+    <tr><td>Amortizaciones</td><td style="text-align:right">(USD 381.92)</td></tr>
+    <tr style="font-weight:600"><td>EBIT</td><td style="text-align:right" class="neg">(USD 1,101.08)</td></tr>
+    <tr><td>Resultado Financiero</td><td style="text-align:right" class="pos">USD 1,543.72</td></tr>
+    <tr style="font-weight:600"><td>EBT</td><td style="text-align:right" class="pos">USD 442.64</td></tr>
+    <tr><td>Impuestos</td><td style="text-align:right">(USD 1,773.75)</td></tr>
+    <tr style="font-weight:700;background:var(--bg3)"><td>RESULTADO NETO</td><td style="text-align:right" class="neg">(USD 1,331.10)</td></tr>
+    <tr><td>% Margen Neto</td><td style="text-align:right" class="neg">-4.27%</td></tr>
+  </table>
+</div>
+<div class="section"><h3>Nota</h3><p style="color:var(--text2)">Q1 2026 es el único trimestre completo disponible para el ejercicio actual. No hay datos de Q1 2025 desglosados por trimestre en los PDFs cargados para realizar comparativa trimestral interanual directa. La comparativa interanual completa se encuentra en la Pestaña 3.</p></div>
+</div>
+
+<!-- ===== TAB 3: P&L INTERANUAL ===== -->
+<div class="panel" id="panel3">
+<div class="section">
+  <h3>Cuenta de Explotación Interanual (USD)</h3>
+  <button class="copy-btn" onclick="copyTable(this)">📋 Copiar</button>
+  <table>
+    <tr><th>Concepto</th><th style="text-align:right">2022</th><th style="text-align:right">2023</th><th style="text-align:right">2024</th><th style="text-align:right">2025</th><th style="text-align:right">2026 (Q1)</th><th style="text-align:right">2026 Est.*</th></tr>
+    <tr style="font-weight:700"><td>Ventas</td><td style="text-align:right">147,429</td><td style="text-align:right">117,333</td><td style="text-align:right">143,111</td><td style="text-align:right">117,977</td><td style="text-align:right">31,152</td><td style="text-align:right">124,609</td></tr>
+    <tr><td>Coste Ventas</td><td style="text-align:right">(102,518)</td><td style="text-align:right">(85,941)</td><td style="text-align:right">(108,655)</td><td style="text-align:right">(84,377)</td><td style="text-align:right">(20,173)</td><td style="text-align:right">(80,692)</td></tr>
+    <tr style="font-weight:600"><td>Beneficio Bruto</td><td style="text-align:right">44,910</td><td style="text-align:right">31,391</td><td style="text-align:right">34,456</td><td style="text-align:right">33,600</td><td style="text-align:right">10,979</td><td style="text-align:right">43,917</td></tr>
+    <tr><td>% Margen Bruto</td><td style="text-align:right">30.46%</td><td style="text-align:right">26.75%</td><td style="text-align:right">24.08%</td><td style="text-align:right">28.48%</td><td style="text-align:right">35.24%</td><td style="text-align:right">35.24%</td></tr>
+    <tr><td>EBITDA</td><td style="text-align:right" class="pos">9,469</td><td style="text-align:right" class="neg">(475)</td><td style="text-align:right" class="neg">(21,005)</td><td style="text-align:right" class="neg">(24,576)</td><td style="text-align:right" class="neg">(719)</td><td style="text-align:right" class="neg">(2,877)</td></tr>
+    <tr><td>% EBITDA</td><td style="text-align:right">6.42%</td><td style="text-align:right" class="neg">-0.40%</td><td style="text-align:right" class="neg">-14.68%</td><td style="text-align:right" class="neg">-20.83%</td><td style="text-align:right" class="neg">-2.31%</td><td style="text-align:right" class="neg">-2.31%</td></tr>
+    <tr style="font-weight:700;background:var(--bg3)"><td>Resultado</td><td style="text-align:right" class="pos">2,511</td><td style="text-align:right" class="neg">(1,394)</td><td style="text-align:right" class="neg">(788)</td><td style="text-align:right" class="neg">(25,352)</td><td style="text-align:right" class="neg">(1,331)</td><td style="text-align:right" class="neg">(5,324)</td></tr>
+    <tr><td>% Margen Neto</td><td style="text-align:right">1.70%</td><td style="text-align:right" class="neg">-1.19%</td><td style="text-align:right" class="neg">-0.55%</td><td style="text-align:right" class="neg">-21.49%</td><td style="text-align:right" class="neg">-4.27%</td><td style="text-align:right" class="neg">-4.27%</td></tr>
+  </table>
+  <p style="color:var(--text3);font-size:10px;margin-top:8px">* Estimación 2026 = (Q1 / 3 meses) × 12 meses. Sujeta a estacionalidad.</p>
+</div>
+
+<div class="section">
+  <h3>Evolución Ventas y Resultado Interanual (USD)</h3>
+  <div class="bar-chart" style="height:180px">
+    <div class="bar-group">
+      <div class="bar" style="height:100%;background:var(--blue)"><span class="bar-value">147K</span></div>
+      <div class="bar-label">2022</div>
+    </div>
+    <div class="bar-group">
+      <div class="bar" style="height:80%;background:var(--blue)"><span class="bar-value">117K</span></div>
+      <div class="bar-label">2023</div>
+    </div>
+    <div class="bar-group">
+      <div class="bar" style="height:97%;background:var(--blue)"><span class="bar-value">143K</span></div>
+      <div class="bar-label">2024</div>
+    </div>
+    <div class="bar-group">
+      <div class="bar" style="height:80%;background:var(--blue)"><span class="bar-value">118K</span></div>
+      <div class="bar-label">2025</div>
+    </div>
+    <div class="bar-group">
+      <div class="bar" style="height:85%;background:var(--blue);opacity:0.5"><span class="bar-value">125K*</span></div>
+      <div class="bar-label">2026E</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Evolución Márgenes Interanual (%)</h3>
+  <table>
+    <tr><th>Margen</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>2026 Q1</th></tr>
+    <tr><td>Bruto</td><td>30.46%</td><td>26.75%</td><td>24.08%</td><td>28.48%</td><td class="pos">35.24%</td></tr>
+    <tr><td>EBITDA</td><td class="pos">6.42%</td><td class="neg">-0.40%</td><td class="neg">-14.68%</td><td class="neg">-20.83%</td><td class="neg">-2.31%</td></tr>
+    <tr><td>Neto</td><td class="pos">1.70%</td><td class="neg">-1.19%</td><td class="neg">-0.55%</td><td class="neg">-21.49%</td><td class="neg">-4.27%</td></tr>
+  </table>
+</div>
+</div>
+
+<!-- ===== TAB 4: CASH FLOW ===== -->
+<div class="panel" id="panel4">
+<div class="section">
+  <h3>Cash Flow Q1 2026 (USD)</h3>
+  <table>
+    <tr><th>Concepto</th><th style="text-align:right">Ene 26</th><th style="text-align:right">Feb 26</th><th style="text-align:right">Mar 26</th></tr>
+    <tr><td>CF Operaciones</td><td style="text-align:right" class="neg">(USD 9,262)</td><td style="text-align:right" class="pos">USD 1,240</td><td style="text-align:right" class="neg">(USD 9,278)</td></tr>
+    <tr><td>CF Act. Inversora</td><td style="text-align:right" class="neg">(USD 9,262)</td><td style="text-align:right" class="pos">USD 1,240</td><td style="text-align:right" class="neg">(USD 9,278)</td></tr>
+    <tr><td>CF Act. Financiera</td><td style="text-align:right" class="neg">(USD 11,385)</td><td style="text-align:right" class="pos">USD 312</td><td style="text-align:right" class="neg">(USD 18,242)</td></tr>
+  </table>
+</div>
+<div class="section">
+  <h3>Posición de Tesorería — Cierre Mar 2026</h3>
+  <table>
+    <tr><th>Cuenta</th><th style="text-align:right">ARS</th><th style="text-align:right">USD</th></tr>
+    <tr><td>Caja 1 — Local</td><td style="text-align:right">58,470</td><td style="text-align:right">USD 41.39</td></tr>
+    <tr><td>Caja 4 — Reserva Inversión</td><td style="text-align:right">1,418,000</td><td style="text-align:right">USD 1,003.89</td></tr>
+    <tr><td>ICBC C/C</td><td style="text-align:right" class="neg">(3,506,147)</td><td style="text-align:right" class="neg">(USD 2,482.19)</td></tr>
+    <tr><td>BAPRO Haedo C/C</td><td style="text-align:right">1,081,897</td><td style="text-align:right">USD 765.90</td></tr>
+    <tr><td>Mercado Pago (conciliado + diferido)</td><td style="text-align:right">180,186</td><td style="text-align:right">USD 127.57</td></tr>
+    <tr><td>Tarjetas — Cuenta Unificada</td><td style="text-align:right">120,062</td><td style="text-align:right">USD 84.99</td></tr>
+    <tr style="font-weight:700;background:var(--bg3)"><td>TOTAL TESORERÍA</td><td style="text-align:right" class="neg">(647,532)</td><td style="text-align:right" class="neg">(USD 458.46)</td></tr>
+  </table>
+  <div style="margin-top:12px;padding:10px;background:var(--red-bg);border-radius:6px">
+    <strong style="color:var(--red)">⚠️ Días de cobertura:</strong> <span style="color:var(--text)">Tesorería negativa. No hay cobertura sin ingresos. Gasto medio diario ≈ USD 558. El negocio depende de flujo diario de caja.</span>
+  </div>
+</div>
+</div>
+
+<!-- ===== TAB 5: PROYECCIÓN 120 DÍAS ===== -->
+<div class="panel" id="panel5">
+<div class="section">
+  <h3>⚠️ Proyección Cash Flow 120 Días — Desde 6 Abril 2026</h3>
+  <button class="copy-btn" onclick="copyTable(this)">📋 Copiar</button>
+  <div style="overflow-x:auto">
+  <table style="font-size:11px">
+    <tr><th>Sem.</th><th>Inicio</th><th>Fin</th><th style="text-align:right">Saldo Ini</th><th style="text-align:right">Ingresos Est.</th><th style="text-align:right">Pagos</th><th style="text-align:right">Cheques</th><th style="text-align:right">Saldo Fin</th><th style="text-align:right">Remanente</th></tr>
+    <tr><td>1</td><td>6-abr</td><td>12-abr</td><td class="neg" style="text-align:right">(1,017K)</td><td style="text-align:right">0</td><td style="text-align:right">(824K)</td><td style="text-align:right">0</td><td class="neg" style="text-align:right">(1,017K)</td><td class="neg" style="text-align:right">(1,841K)</td></tr>
+    <tr><td>2</td><td>13-abr</td><td>19-abr</td><td class="neg" style="text-align:right">(1,017K)</td><td style="text-align:right">2,946K</td><td style="text-align:right">(3,273K)</td><td style="text-align:right">(1,942K)</td><td class="neg" style="text-align:right">(2,959K)</td><td class="neg" style="text-align:right">(7,141K)</td></tr>
+    <tr><td>3</td><td>20-abr</td><td>26-abr</td><td class="neg" style="text-align:right">(2,959K)</td><td style="text-align:right">3,367K</td><td style="text-align:right">(707K)</td><td style="text-align:right">(2,017K)</td><td class="neg" style="text-align:right">(4,975K)</td><td class="neg" style="text-align:right">(6,728K)</td></tr>
+    <tr><td>6</td><td>11-may</td><td>17-may</td><td class="neg" style="text-align:right">(6,541K)</td><td style="text-align:right">3,367K</td><td style="text-align:right">(4,916K)</td><td style="text-align:right">(931K)</td><td class="neg" style="text-align:right">(7,472K)</td><td class="neg" style="text-align:right">(12,716K)</td></tr>
+    <tr><td>9</td><td>1-jun</td><td>7-jun</td><td class="neg" style="text-align:right">(7,971K)</td><td style="text-align:right">3,367K</td><td style="text-align:right">(2,160K)</td><td style="text-align:right">(999K)</td><td class="neg" style="text-align:right">(8,970K)</td><td class="neg" style="text-align:right">(11,902K)</td></tr>
+    <tr><td>14</td><td>6-jul</td><td>12-jul</td><td class="neg" style="text-align:right">(10,916K)</td><td style="text-align:right">3,030K</td><td style="text-align:right">(2,386K)</td><td style="text-align:right">(649K)</td><td class="neg" style="text-align:right">(11,565K)</td><td class="neg" style="text-align:right">(13,749K)</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--red);font-size:11px;margin-top:8px">⚠️ El saldo remanente es negativo durante todo el periodo de 120 días, profundizándose hasta -ARS 14.5M (≈ -USD 10,265). Dependencia total del sobregiro ICBC.</p>
+</div>
+
+<div class="section">
+  <h3>Cheques Entregados — Detalle por Proveedor</h3>
+  <button class="copy-btn" onclick="copyTable(this)">📋 Copiar</button>
+  <table style="font-size:11px">
+    <tr><th>Proveedor</th><th>Cheques</th><th style="text-align:right">Monto Total ARS</th><th style="text-align:right">Monto Total USD</th><th style="text-align:right">% Total</th></tr>
+    <tr><td>NARDONE, D.A.</td><td>12</td><td style="text-align:right">6,640,343</td><td style="text-align:right">USD 4,701</td><td style="text-align:right">61.5%</td></tr>
+    <tr><td>ROLANPLAST</td><td>4</td><td style="text-align:right">2,031,591</td><td style="text-align:right">USD 1,438</td><td style="text-align:right">18.8%</td></tr>
+    <tr><td>NINNI, D.A.</td><td>2</td><td style="text-align:right">874,828</td><td style="text-align:right">USD 619</td><td style="text-align:right">8.1%</td></tr>
+    <tr><td>NARDONE, S.</td><td>1</td><td style="text-align:right">551,991</td><td style="text-align:right">USD 391</td><td style="text-align:right">5.1%</td></tr>
+    <tr><td>H. DESCAR</td><td>1</td><td style="text-align:right">493,917</td><td style="text-align:right">USD 350</td><td style="text-align:right">4.6%</td></tr>
+    <tr style="font-weight:700;background:var(--bg3)"><td>TOTAL</td><td>20</td><td style="text-align:right">10,795,032</td><td style="text-align:right">USD 7,642</td><td style="text-align:right">100%</td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>Pagos Fijos Recurrentes Mensuales (Estimado USD)</h3>
+  <table style="font-size:11px">
+    <tr><th>Concepto</th><th style="text-align:right">ARS/mes</th><th style="text-align:right">USD/mes</th></tr>
+    <tr><td>Alquiler</td><td style="text-align:right">1,200,000</td><td style="text-align:right">USD 849</td></tr>
+    <tr><td>Préstamo BAPRO</td><td style="text-align:right">~1,720,000</td><td style="text-align:right">USD 1,218</td></tr>
+    <tr><td>Sueldos + Cargas Sociales</td><td style="text-align:right">~3,600,000</td><td style="text-align:right">USD 2,549</td></tr>
+    <tr><td>Seguros (Patronal + Vehículo)</td><td style="text-align:right">~177,000</td><td style="text-align:right">USD 125</td></tr>
+    <tr><td>Servicios (Tel + Elec + Sist.)</td><td style="text-align:right">~300,000</td><td style="text-align:right">USD 212</td></tr>
+    <tr><td>AFIP Autónomos</td><td style="text-align:right">~66,400</td><td style="text-align:right">USD 47</td></tr>
+    <tr><td>Contaduría</td><td style="text-align:right">65,000</td><td style="text-align:right">USD 46</td></tr>
+    <tr><td>ARCA Moratoria</td><td style="text-align:right">50,456</td><td style="text-align:right">USD 36</td></tr>
+    <tr><td>IIBB + Tasa S&H</td><td style="text-align:right">~750,000</td><td style="text-align:right">USD 531</td></tr>
+    <tr style="font-weight:700;background:var(--bg3)"><td>TOTAL FIJOS</td><td style="text-align:right">~7,929,000</td><td style="text-align:right">USD 5,614</td></tr>
+  </table>
+</div>
+</div>
+
+<!-- ===== TAB 6: COSTES ===== -->
+<div class="panel" id="panel6">
+<div class="section">
+  <h3>Desglose Gastos de Explotación Q1 2026 (ARS — Acumulado)</h3>
+  <button class="copy-btn" onclick="copyTable(this)">📋 Copiar</button>
+  <table>
+    <tr><th>Categoría</th><th style="text-align:right">ARS</th><th style="text-align:right">USD</th><th style="text-align:right">% Total</th></tr>
+    <tr style="font-weight:600"><td>Arrendamientos (Alquiler)</td><td style="text-align:right">3,600,000</td><td style="text-align:right">USD 2,549</td><td style="text-align:right">56.3%</td></tr>
+    <tr><td>Suministros (Tel + Elec)</td><td style="text-align:right">704,445</td><td style="text-align:right">USD 499</td><td style="text-align:right">11.0%</td></tr>
+    <tr><td>Publicidad y Representación</td><td style="text-align:right">648,875</td><td style="text-align:right">USD 459</td><td style="text-align:right">10.1%</td></tr>
+    <tr><td>Transportes</td><td style="text-align:right">547,035</td><td style="text-align:right">USD 387</td><td style="text-align:right">8.6%</td></tr>
+    <tr><td>Servicios Profesionales</td><td style="text-align:right">345,752</td><td style="text-align:right">USD 245</td><td style="text-align:right">5.4%</td></tr>
+    <tr><td>Primas de Seguros</td><td style="text-align:right">319,562</td><td style="text-align:right">USD 226</td><td style="text-align:right">5.0%</td></tr>
+    <tr><td>Servicios Bancarios</td><td style="text-align:right">193,299</td><td style="text-align:right">USD 137</td><td style="text-align:right">3.0%</td></tr>
+    <tr><td>Otros</td><td style="text-align:right">30,482</td><td style="text-align:right">USD 22</td><td style="text-align:right">0.5%</td></tr>
+    <tr style="font-weight:700"><td>TOTAL</td><td style="text-align:right">6,389,449</td><td style="text-align:right">USD 4,523</td><td style="text-align:right">100%</td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>Análisis de Personal — Marzo 2026</h3>
+  <table>
+    <tr><th>Empleado</th><th style="text-align:right">Salario Mar (ARS)</th><th style="text-align:right">Salario Mar (USD)</th><th style="text-align:right">% s/ Ventas</th></tr>
+    <tr><td>J.M.F. (Socio/Gerente)</td><td style="text-align:right">1,140,000</td><td style="text-align:right">USD 807</td><td style="text-align:right">6.40%</td></tr>
+    <tr><td>A.R.S.M.</td><td style="text-align:right">797,000</td><td style="text-align:right">USD 564</td><td style="text-align:right">4.48%</td></tr>
+    <tr><td>M.B.Q.</td><td style="text-align:right">592,500</td><td style="text-align:right">USD 419</td><td style="text-align:right">3.33%</td></tr>
+    <tr><td>A.M.R. (sin datos marzo)</td><td style="text-align:right">0</td><td style="text-align:right">USD 0</td><td style="text-align:right">—</td></tr>
+    <tr style="font-weight:700"><td>TOTAL (sin cargas)</td><td style="text-align:right">2,529,500</td><td style="text-align:right">USD 1,791</td><td style="text-align:right">14.21%</td></tr>
+  </table>
+  <p style="color:var(--text2);font-size:11px;margin-top:8px">Ratio ventas/empleado: USD 12,610 / 3 empleados activos = USD 4,203/empleado en marzo.</p>
+</div>
+
+<div class="section">
+  <h3>Análisis de Alquiler — Q1 2026</h3>
+  <table>
+    <tr><th>Mes</th><th style="text-align:right">Alquiler ARS</th><th style="text-align:right">Alquiler USD</th><th style="text-align:right">USD/m²</th><th style="text-align:right">Rec. Diaria USD</th><th style="text-align:right">Ratio Rec/Alq</th></tr>
+    <tr><td>Ene 26</td><td style="text-align:right">1,200,000</td><td style="text-align:right">USD 814</td><td style="text-align:right">USD 5.34</td><td style="text-align:right">USD 405</td><td style="text-align:right">0.50</td></tr>
+    <tr><td>Feb 26</td><td style="text-align:right">1,200,000</td><td style="text-align:right">USD 819</td><td style="text-align:right">USD 5.38</td><td style="text-align:right">USD 452</td><td style="text-align:right">0.55</td></tr>
+    <tr><td>Mar 26</td><td style="text-align:right">1,200,000</td><td style="text-align:right">USD 841</td><td style="text-align:right">USD 5.53</td><td style="text-align:right">USD 533</td><td style="text-align:right">0.63</td></tr>
+  </table>
+  <p style="color:var(--yellow);font-size:11px;margin-top:8px">⚠️ El ratio recaudación/alquiler está por debajo de 1.0 en todo Q1. En 2022 estaba en 1.5-2.5x. Superficie: 152 m².</p>
+</div>
+</div>
+
+<!-- ===== TAB 7: RATIOS ===== -->
+<div class="panel" id="panel7">
+<div class="grid-2">
+<div class="section">
+  <h3>Ratios de Actividad — Mar 2026</h3>
+  <table>
+    <tr><td>Rotación Activo Cte. (anual)</td><td style="text-align:right">3.39</td></tr>
+    <tr><td>Rotación Inventario (anual)</td><td style="text-align:right">2.40</td></tr>
+    <tr><td>Rotación Activo Total (anual)</td><td style="text-align:right">3.39</td></tr>
+    <tr><td>PME (días mercadería almacén)</td><td style="text-align:right">152.3 días</td></tr>
+    <tr><td>PMC (días cobro)</td><td style="text-align:right">2.2 días</td></tr>
+    <tr><td>PMP (días pago)</td><td style="text-align:right">127.1 días</td></tr>
+    <tr style="font-weight:700"><td>CWC (ciclo working capital)</td><td style="text-align:right">27.4 días</td></tr>
+  </table>
+</div>
+<div class="section">
+  <h3>Ratios de Rentabilidad — Mar 2026</h3>
+  <table>
+    <tr><td>ROA (anualizado)</td><td style="text-align:right" class="neg">-6.81%</td></tr>
+    <tr><td>ROE (anualizado)</td><td style="text-align:right" class="neg">-33.91%</td></tr>
+    <tr><td>DuPont: Margen × Rotación × Apal.</td><td style="text-align:right">-2.01% × 3.39 × 4.98</td></tr>
+  </table>
+</div>
+</div>
+
+<div class="section">
+  <h3>Evolución Ratios Q1 2026</h3>
+  <table>
+    <tr><th>Ratio</th><th style="text-align:right">Ene</th><th style="text-align:right">Feb</th><th style="text-align:right">Mar</th><th>Tendencia</th></tr>
+    <tr><td>Liquidez</td><td style="text-align:right">1.07</td><td style="text-align:right">1.02</td><td style="text-align:right">1.25</td><td class="pos">▲ Mejorando</td></tr>
+    <tr><td>Acid Test</td><td style="text-align:right" class="neg">-0.18</td><td style="text-align:right">0.12</td><td style="text-align:right">0.05</td><td class="neg">▼ Empeorando</td></tr>
+    <tr><td>Solvencia</td><td style="text-align:right">1.07</td><td style="text-align:right">1.02</td><td style="text-align:right">1.25</td><td class="pos">▲ Mejorando</td></tr>
+    <tr><td>Endeud. CP</td><td style="text-align:right">0.93</td><td style="text-align:right">0.98</td><td style="text-align:right">0.80</td><td class="pos">▲ Mejorando</td></tr>
+    <tr><td>Apalancamiento</td><td style="text-align:right">14.44x</td><td style="text-align:right">44.88x</td><td style="text-align:right">4.98x</td><td class="pos">▲ Mejorando</td></tr>
+    <tr><td>PME (días)</td><td style="text-align:right">182.0</td><td style="text-align:right">188.2</td><td style="text-align:right">152.3</td><td class="pos">▲ Mejorando</td></tr>
+    <tr><td>CWC (días)</td><td style="text-align:right">39.2</td><td style="text-align:right">-18.2</td><td style="text-align:right">27.4</td><td>— Volátil</td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>NOF y Working Capital (USD)</h3>
+  <table>
+    <tr><th>Concepto</th><th style="text-align:right">Ene</th><th style="text-align:right">Feb</th><th style="text-align:right">Mar</th></tr>
+    <tr><td>NOF (Exist. + Clientes - Proveedores)</td><td style="text-align:right">USD 8,910</td><td style="text-align:right" class="neg">(USD 1,720)</td><td style="text-align:right">USD 9,420</td></tr>
+    <tr><td>NFT (NOF + Activo Fijo)</td><td style="text-align:right">USD 8,910</td><td style="text-align:right" class="neg">(USD 1,720)</td><td style="text-align:right">USD 9,420</td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>Estadística Descriptiva — Serie Mensual Q1 2026</h3>
+  <table>
+    <tr><th>Indicador</th><th>Ventas USD</th><th>Resultado USD</th><th>Margen Bruto</th></tr>
+    <tr><td>Media</td><td>USD 10,519.54</td><td>(USD 459.61)</td><td>35.53%</td></tr>
+    <tr><td>Mediana</td><td>USD 9,596.48</td><td>(USD 452.32)</td><td>35.95%</td></tr>
+    <tr><td>Desv. Estándar</td><td>USD 1,828</td><td>USD 210</td><td>3.06pp</td></tr>
+    <tr><td>Coef. Variación</td><td>17.4%</td><td>45.7%</td><td>8.6%</td></tr>
+  </table>
+</div>
+</div>
+
+<!-- ===== TAB 8: AUDITORÍA ===== -->
+<div class="panel" id="panel8">
+<div class="section">
+  <h3>Verificaciones Automáticas</h3>
+  <table>
+    <tr><td><span class="s-green semaforo"></span> ¿Cuadra el balance?</td><td>Activo (63,266,035) = Pasivo (50,560,498) + Equity (12,705,537). <strong class="pos">Diferencia: ARS 0.00 ✓</strong></td></tr>
+    <tr><td><span class="s-green semaforo"></span> ¿Acumulados consistentes?</td><td>Resultado Q1 = -703,583 + (-985,315) + (-360,444) = -2,049,341 vs reportado -2,049,341. <strong class="pos">✓ Consistente</strong></td></tr>
+    <tr><td><span class="s-red semaforo"></span> ¿Inventario crece > ventas?</td><td>Stock Mar: ARS 60.6M (+14.3% vs Feb), Ventas Mar: ARS 17.9M (+28.7%). <strong class="warn">Stock creció menos que ventas este mes ✓</strong></td></tr>
+    <tr><td><span class="s-red semaforo"></span> ¿Tesorería negativa?</td><td>Tesorería Mar: -ARS 647,532. <strong class="neg">⚠️ ALERTA: Tesorería negativa</strong></td></tr>
+    <tr><td><span class="s-red semaforo"></span> ¿Acid test < 0.1?</td><td>Acid test Mar: 0.05. <strong class="neg">⚠️ ALERTA CRÍTICA: Muy por debajo de 0.1</strong></td></tr>
+    <tr><td><span class="s-yellow semaforo"></span> ¿Clientes con saldo negativo?</td><td>ESCUDERO, M.M.: -ARS 35,374 (NC o pago en exceso sin aplicar). <strong class="warn">⚠️ Verificar</strong></td></tr>
+    <tr><td><span class="s-red semaforo"></span> ¿Cta Cte Socio crece?</td><td>CTA CTE J.M.F.: ARS 15,141,552 (USD 10,720). <strong class="neg">⚠️ ALERTA: Saldo elevado — financiación del socio al negocio</strong></td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>Conciliación de Movimientos Q1 2026</h3>
+  <table>
+    <tr><td>Compras del periodo</td><td style="text-align:right">ARS 19,584,905</td></tr>
+    <tr><td>Coste ventas</td><td style="text-align:right">ARS 29,654,336</td></tr>
+    <tr><td>Stock final</td><td style="text-align:right">ARS 60,585,906</td></tr>
+    <tr><td>Stock inicial</td><td style="text-align:right">ARS 55,721,368</td></tr>
+    <tr style="font-weight:700"><td>Verificación: Compras = CV + SF - SI</td><td style="text-align:right">29,654,336 + 60,585,906 - 55,721,368 = 34,518,874</td></tr>
+    <tr><td colspan="2" class="warn">⚠️ Diferencia: ARS 34,518,874 vs 19,584,905. Discrepancia de ARS 14.9M → probablemente la variación de existencias (ARS 10,069,432) incluye revalorización por inflación (ARS 2,688,721 registrado en B7).</td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>Panel de Alertas — Semáforo</h3>
+  <div class="alert-panel">
+    <div class="alert-item yellow"><div class="a-label">Solvencia</div><div class="a-value">1.25</div><div style="font-size:9px">🟡 1.0-1.5</div></div>
+    <div class="alert-item yellow"><div class="a-label">Liquidez</div><div class="a-value">1.25</div><div style="font-size:9px">🟡 1.0-1.5</div></div>
+    <div class="alert-item red"><div class="a-label">Acid Test</div><div class="a-value">0.05</div><div style="font-size:9px">🔴 < 0.1</div></div>
+    <div class="alert-item red"><div class="a-label">Tesorería</div><div class="a-value">-0.01</div><div style="font-size:9px">🔴 < -0.1</div></div>
+    <div class="alert-item red"><div class="a-label">Margen Neto</div><div class="a-value">-2.01%</div><div style="font-size:9px">🔴 < 0%</div></div>
+    <div class="alert-item red"><div class="a-label">Endeud. CP</div><div class="a-value">0.80</div><div style="font-size:9px">🔴 > 0.8</div></div>
+    <div class="alert-item green"><div class="a-label">CWC</div><div class="a-value">27.4d</div><div style="font-size:9px">🟢 < 30d</div></div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Concentración — Top 5 Proveedores por Saldo</h3>
+  <table>
+    <tr><th>Proveedor</th><th style="text-align:right">Saldo ARS</th><th style="text-align:right">USD</th><th style="text-align:right">% Pasivo Com.</th></tr>
+    <tr><td>ICBC Cheques</td><td style="text-align:right">10,795,032</td><td style="text-align:right">USD 7,642</td><td style="text-align:right">67.6%</td></tr>
+    <tr><td>NARDONE, D.A.</td><td style="text-align:right">1,413,102</td><td style="text-align:right">USD 1,000</td><td style="text-align:right">8.8%</td></tr>
+    <tr><td>SAIZ CAPUTO</td><td style="text-align:right">1,869,749</td><td style="text-align:right">USD 1,324</td><td style="text-align:right">11.7%</td></tr>
+    <tr><td>PLASTIKA</td><td style="text-align:right">876,935</td><td style="text-align:right">USD 621</td><td style="text-align:right">5.5%</td></tr>
+    <tr><td>MIGUEL CORRUGADO</td><td style="text-align:right">707,000</td><td style="text-align:right">USD 500</td><td style="text-align:right">4.4%</td></tr>
+  </table>
+</div>
+</div>
+
+<!-- ===== TAB 9: PUNTOS DE DOLOR ===== -->
+<div class="panel" id="panel9">
+<h2 style="color:var(--text);margin-bottom:16px;font-size:16px">Informe Ejecutivo — Puntos de Dolor</h2>
+
+<div class="pain-point pain-critical">
+<h4>🔴 1. Tesorería Negativa Persistente</h4>
+<p><strong>Datos:</strong> Tesorería Mar: (USD 457). Ene fue peor: (USD 6,788). Históricamente negativa desde 2022.</p>
+<p><strong>Impacto:</strong> Dependencia total del sobregiro ICBC. Costes financieros por sobregiro Q1: ARS 1,203,854 (USD 852). Anualizado: ~USD 3,408/año.</p>
+<p><strong>Tendencia:</strong> 📊 Mejorando (Ene: -6,788 → Mar: -457) pero estructuralmente deficitario.</p>
+<p><strong>Acción:</strong> Negociar ampliación de plazo con proveedores. Evaluar factoring de cheques de terceros recibidos. Reducir stock a 120 días (actualmente 152 días).</p>
+<p><strong>KPI seguimiento:</strong> Saldo tesorería > 0 al cierre de mes.</p>
+</div>
+
+<div class="pain-point pain-critical">
+<h4>🔴 2. Acid Test Cercano a Cero (0.05)</h4>
+<p><strong>Datos:</strong> Activo líquido (sin stock): USD 1,891 vs Pasivo Cte: USD 35,669. Ratio: 0.05.</p>
+<p><strong>Impacto:</strong> Si las ventas se detienen 1 semana, no hay liquidez para cubrir obligaciones. El 95.8% del activo está en inventario.</p>
+<p><strong>Tendencia:</strong> 📊 Volátil (Ene: -0.18, Feb: 0.12, Mar: 0.05)</p>
+<p><strong>Acción:</strong> Reducir inventario agresivamente (liquidar stock de baja rotación). Meta: acid test > 0.20 en 90 días.</p>
+<p><strong>KPI seguimiento:</strong> Acid Test mensual.</p>
+</div>
+
+<div class="pain-point pain-critical">
+<h4>🔴 3. Cuenta Corriente Socio: USD 10,720</h4>
+<p><strong>Datos:</strong> CTA CTE J.M.F.: ARS 15,141,552 (USD 10,720). Era ARS 23,068,820 al inicio del ejercicio (se redujo ARS 7.9M).</p>
+<p><strong>Impacto:</strong> El socio financia el 30% del pasivo corriente. Si retira fondos, el negocio colapsa.</p>
+<p><strong>Tendencia:</strong> 📊 Mejorando (se redujo 34% en Q1 por aportes de capital/reservas).</p>
+<p><strong>Acción:</strong> Formalizar como préstamo subordinado o capitalización. Plan de amortización a 24 meses.</p>
+<p><strong>KPI seguimiento:</strong> Saldo CTA CTE socio.</p>
+</div>
+
+<div class="pain-point pain-critical">
+<h4>🔴 4. Resultado Neto Negativo: 4 Años Consecutivos</h4>
+<p><strong>Datos:</strong> 2023: (USD 1,394), 2024: (USD 788), 2025: (USD 25,352), Q1 2026: (USD 1,331). Pérdida acumulada: USD 30,820 (ARS 30.8M).</p>
+<p><strong>Impacto:</strong> Erosión patrimonial continua. Equity cayó de USD 38,421 (2023) a USD 8,963 (Mar 26).</p>
+<p><strong>Tendencia:</strong> 📊 Mejorando marginalmente (el margen neto mejoró de -21.49% en 2025 a -4.27% en Q1 2026).</p>
+<p><strong>Acción:</strong> El margen bruto subió a 35.24% (mejor desde 2022). Foco en reducir gastos fijos para alcanzar breakeven operativo.</p>
+<p><strong>KPI seguimiento:</strong> EBITDA positivo mensual sostenido (Mar fue positivo por primera vez).</p>
+</div>
+
+<div class="pain-point pain-critical">
+<h4>🔴 5. Sobregiro ICBC y Costes Financieros Elevados</h4>
+<p><strong>Datos:</strong> Saldo ICBC: (ARS 3,506,147). Gastos financieros Q1: ARS 2,862,020 (USD 2,027). Desglose: sobregiro ARS 1.2M, préstamo BAPRO ARS 775K, negociación cheques ARS 178K.</p>
+<p><strong>Impacto:</strong> Los costes financieros representan el 6.25% de las ventas Q1. Sin ellos, el EBT sería positivo.</p>
+<p><strong>Tendencia:</strong> 📊 Estable/Empeorando. El préstamo BAPRO (ARS 13.75M) genera cuotas mensuales de ~ARS 1.7M.</p>
+<p><strong>Acción:</strong> Priorizar cancelación del sobregiro ICBC. Evaluar refinanciación del préstamo BAPRO a menor tasa.</p>
+<p><strong>KPI seguimiento:</strong> Gastos financieros / Ventas < 4%.</p>
+</div>
+
+<div class="pain-point pain-important">
+<h4>🟡 6. Inventario Excesivo: 152 Días de Stock</h4>
+<p><strong>Datos:</strong> Existencias: USD 42,741 (95.8% del activo). PME: 152.3 días.</p>
+<p><strong>Impacto:</strong> Capital inmovilizado ≈ USD 15,000 en exceso (si target PME = 90 días). Coste de oportunidad significativo.</p>
+<p><strong>Acción:</strong> Reducir compras, liquidar slow-movers. Implementar control de stock con rotación A/B/C.</p>
+</div>
+
+<div class="pain-point pain-important">
+<h4>🟡 7. Carga Impositiva Elevada</h4>
+<p><strong>Datos:</strong> Impuestos Q1: USD 1,774 (5.70% de ventas). IIBB: ARS 1.4M, TISH: ARS 355K, Deb/Cred: ARS 411K.</p>
+<p><strong>Impacto:</strong> Con resultado neto negativo, los impuestos operativos consumen toda la utilidad pre-tax.</p>
+<p><strong>Acción:</strong> Optimizar gestión de créditos fiscales (IVA a favor). Revisar jurisdicción IIBB.</p>
+</div>
+
+<div class="pain-point pain-important">
+<h4>🟡 8. Ratio Recaudación/Alquiler < 1.0</h4>
+<p><strong>Datos:</strong> Ratio Mar: 0.63 (rec. diaria USD 533 vs alquiler mensual USD 841). En 2022 era 1.5-2.5x.</p>
+<p><strong>Impacto:</strong> El local no genera suficiente por m² para justificar el costo. Alquiler = 56.3% de gastos explotación.</p>
+<p><strong>Acción:</strong> Negociar alquiler (pedir descuento) o evaluar reubicación. Aumentar ticket promedio.</p>
+</div>
+
+<div class="pain-point pain-opportunity">
+<h4>🟢 9. Margen Bruto en Máximo Histórico: 35.24%</h4>
+<p><strong>Datos:</strong> Mejor margen bruto desde 2022 (30.46%). Q1 26 promedio: 35.24% vs 2025: 28.48%.</p>
+<p><strong>Oportunidad:</strong> El negocio está mejorando precios/mix de producto. Si sostiene >33%, con reducción de gastos fijos puede alcanzar breakeven.</p>
+</div>
+
+<div class="pain-point pain-opportunity">
+<h4>🟢 10. EBITDA Positivo en Marzo (+USD 336)</h4>
+<p><strong>Datos:</strong> Primer EBITDA positivo mensual en USD desde 2022. Tendencia: Ene (-530), Feb (-510), Mar (+336).</p>
+<p><strong>Oportunidad:</strong> Si la tendencia de ventas crecientes continúa (Mar +31% vs Feb) y los costes se mantienen, abril podría consolidar EBITDA positivo.</p>
+</div>
+
+<div class="pain-point pain-opportunity">
+<h4>🟢 11. Reducción de Apalancamiento</h4>
+<p><strong>Datos:</strong> Multiplicador bajó de 44.88x (Feb) a 4.98x (Mar). Endeudamiento CP: 0.98 → 0.80.</p>
+<p><strong>Oportunidad:</strong> La reestructuración de reservas y capitalización está funcionando. Continuar fortaleciendo equity.</p>
+</div>
+</div>
+
+</div><!-- content -->
+
+<div class="footer">
+  Dashboard de Gestión — Cierre Marzo 2026 — Generado 03/04/2026 01:18
+</div>
+
+<script>
+function showTab(n) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel'+n).classList.add('active');
+  document.querySelectorAll('.tab')[n].classList.add('active');
+}
+
+function copyTable(btn) {
+  const section = btn.closest('.section');
+  const table = section.querySelector('table');
+  if (!table) return;
+  let text = '';
+  table.querySelectorAll('tr').forEach(row => {
+    let cells = [];
+    row.querySelectorAll('th,td').forEach(cell => cells.push(cell.textContent.trim()));
+    text += cells.join('\t') + '\n';
+  });
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copiado';
+    setTimeout(() => btn.textContent = '📋 Copiar', 2000);
+  });
+}
+
+// Sortable tables
+document.querySelectorAll('th').forEach(th => {
+  th.addEventListener('click', function() {
+    const table = this.closest('table');
+    const idx = Array.from(this.parentNode.children).indexOf(this);
+    const rows = Array.from(table.querySelectorAll('tr')).slice(1);
+    const dir = this.dataset.dir === 'asc' ? 'desc' : 'asc';
+    this.dataset.dir = dir;
+    rows.sort((a,b) => {
+      let va = a.children[idx]?.textContent.trim().replace(/[^0-9.-]/g,'') || '';
+      let vb = b.children[idx]?.textContent.trim().replace(/[^0-9.-]/g,'') || '';
+      let na = parseFloat(va), nb = parseFloat(vb);
+      if (!isNaN(na) && !isNaN(nb)) return dir === 'asc' ? na - nb : nb - na;
+      return dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+    });
+    rows.forEach(r => table.appendChild(r));
+  });
+});
+</script>
+</body>
+</html>
